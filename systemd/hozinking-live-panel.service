@@ -1,0 +1,21 @@
+[Unit]
+Description=HozinKing Live Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/hozinking-live-panel
+EnvironmentFile=/opt/hozinking-live-panel/.env
+ExecStart=/usr/bin/node /opt/hozinking-live-panel/server/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/hozinking-live-panel/data /opt/hozinking-live-panel/media
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

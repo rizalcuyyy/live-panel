@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HozinKing Live</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0f;--panel:#11151d;--panel2:#171c25;--border:#272e3a;--text:#f5f7fa;--muted:#909aaa;--accent:#74a9ff;--green:#55d98a;--red:#ff6978}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}.shell{max-width:1100px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#07101c;display:grid;place-items:center;font-weight:900}h1{font-size:20px;margin:0}.muted{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:15px}.card h2{font-size:15px;margin:0 0 13px}label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:#0b0f15;color:var(--text)}button{border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:9px 12px;border-radius:10px;cursor:pointer}.primary{background:var(--accent);color:#06101d;border-color:transparent;font-weight:700}.danger{background:#491d26}.tabs{display:flex;gap:7px;margin-bottom:8px}.tab.active{background:var(--accent);color:#07101c;border-color:transparent}.source{display:none}.source.active{display:block}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stream{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:9px}.head{display:flex;justify-content:space-between;gap:10px}.badge{font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:999px}.live{color:var(--green)}.dead{color:var(--red)}.meta{font-size:12px;color:var(--muted);line-height:1.7;margin-top:6px}.actions{display:flex;gap:7px;margin-top:8px}.empty{text-align:center;color:var(--muted);padding:25px}.login{max-width:390px;margin:12vh auto}.notice{font-size:12px;color:var(--muted);padding:9px;border:1px solid var(--border);border-radius:10px;margin-top:10px}#app{display:none}@media(max-width:750px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.shell{padding:12px}}
+</style>
+</head>
+<body>
+<div id="login" class="shell login"><div class="card">
+<div class="brand"><div class="logo">HK</div><div><h1>HozinKing Live</h1><div class="muted">Login panel</div></div></div>
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="loginBtn" class="primary" style="width:100%;margin-top:12px">Masuk</button>
+<div id="loginError" class="notice" style="display:none"></div>
+</div></div>
+
+<div id="app" class="shell">
+<header class="top"><div class="brand"><div class="logo">HK</div><div><h1>HozinKing Live</h1><div class="muted">Panel kontrol streaming</div></div></div><div><button id="refresh">Refresh</button> <button id="logout">Keluar</button></div></header>
+
+<main class="grid">
+<section class="card">
+<h2>Sumber Video</h2>
+<div class="tabs" id="videoTabs"><button class="tab active" data-type="file">File VPS</button><button class="tab" data-type="url">URL</button></div>
+<div id="video-file" class="source active"><label>Nama file</label><input id="videoFile" placeholder="video.mp4"></div>
+<div id="video-url" class="source"><label>URL video</label><input id="videoUrl" placeholder="https://example.com/video.mp4 atau .m3u8"></div>
+
+<h2 style="margin-top:18px">Sumber Audio</h2>
+<div class="tabs" id="audioTabs"><button class="tab active" data-type="file">File VPS</button><button class="tab" data-type="url">URL</button></div>
+<div id="audio-file" class="source active"><label>Nama file</label><input id="audioFile" placeholder="music.mp3"></div>
+<div id="audio-url" class="source"><label>URL audio/radio</label><input id="audioUrl" placeholder="https://stream.zeno.fm/..."></div>
+
+<label>YouTube Stream Key</label><input id="yt" type="password" placeholder="Masukkan stream key">
+<div class="row">
+<div><label>Codec</label><select id="codec"><option>libx264</option><option>copy</option></select></div>
+<div><label>Bitrate</label><select id="bitrate"><option>500k</option><option>800k</option><option>1M</option><option>2M</option></select></div>
+</div>
+<div class="row">
+<div><label>FPS</label><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div>
+<div><label>Preset</label><select id="preset"><option>veryfast</option><option>faster</option><option>fast</option><option>medium</option><option>ultrafast</option></select></div>
+</div>
+<label>GOP</label><input id="gop" type="number" value="60" min="1" max="600">
+<button id="start" class="primary" style="width:100%;margin-top:13px">▶ Start Streaming</button>
+<div class="notice">URL hanya diterima jika hostname berada di allowlist server. Credential tidak disimpan di browser.</div>
+</section>
+
+<section class="card"><h2>Live</h2><div id="streams"><div class="empty">Memuat...</div></div></section>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);let videoType="file",audioType="file";
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+async function req(url,opt={}){opt.headers={...(opt.headers||{}),"Content-Type":"application/json"};const r=await fetch(url,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request gagal");return d}
+function tabs(id,setter){document.querySelectorAll("#"+id+" .tab").forEach(b=>b.onclick=()=>{setter(b.dataset.type);document.querySelectorAll("#"+id+" .tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("#"+id.replace("Tabs","")+"-file,#"+id.replace("Tabs","")+"-url").forEach(x=>x.classList.remove("active"));$(id.replace("Tabs","")+"-"+b.dataset.type).classList.add("active")})}
+tabs("videoTabs",v=>videoType=v);tabs("audioTabs",v=>audioType=v);
+async function login(){try{await req("/auth/login",{method:"POST",body:JSON.stringify({password:$("password").value})});$("password").value="";$("login").style.display="none";$("app").style.display="block";load()}catch(e){$("loginError").textContent=e.message;$("loginError").style.display="block"}}
+async function load(){try{const d=await req("/v1/streams");const list=d.streams||[];if(!list.length){$("streams").innerHTML='<div class="empty">Belum ada stream.</div>';return}$("streams").innerHTML=list.map(s=>`<article class="stream"><div class="head"><b>${esc(s.id)}</b><span class="badge ${s.status==="running"?"live":"dead"}">${esc(s.status)}</span></div><div class="meta">Video: ${esc(s.sourceInfo?.videoType||"-")}<br>Audio: ${esc(s.sourceInfo?.audioType||"-")}<br>PID: ${s.pid??"-"}<br>Restart: ${s.restartCount??0}<br>Mulai: ${s.startedAt?new Date(s.startedAt).toLocaleString():"-"}</div><div class="actions">${["running","restarting"].includes(s.status)?`<button class="danger stop" data-id="${esc(s.id)}">Stop</button>`:""}<button class="del" data-id="${esc(s.id)}">Delete</button></div></article>`).join("");document.querySelectorAll(".stop").forEach(b=>b.onclick=()=>stop(b.dataset.id));document.querySelectorAll(".del").forEach(b=>b.onclick=()=>del(b.dataset.id))}catch(e){if(e.message==="Unauthorized")location.reload()}}
+async function start(){try{const video=videoType==="file"?{type:"file",value:$("videoFile").value.trim()}:{type:"url",value:$("videoUrl").value.trim()};const audio=audioType==="file"?{type:"file",value:$("audioFile").value.trim()}:{type:"url",value:$("audioUrl").value.trim()};await req("/v1/streams",{method:"POST",body:JSON.stringify({video,audio,youtubeStreamKey:$("yt").value.trim(),videoCodec:$("codec").value,videoBitrate:$("bitrate").value,audioBitrate:"128k",fps:Number($("fps").value),gop:Number($("gop").value),preset:$("preset").value})});$("yt").value="";alert("Stream dimulai.");load()}catch(e){alert(e.message)}}
+async function stop(id){try{await req("/v1/streams/"+encodeURIComponent(id)+"/stop",{method:"POST"});load()}catch(e){alert(e.message)}}
+async function del(id){if(!confirm("Hapus stream ini?"))return;try{await req("/v1/streams/"+encodeURIComponent(id),{method:"DELETE"});load()}catch(e){alert(e.message)}}
+$("loginBtn").onclick=login;$("password").onkeydown=e=>e.key==="Enter"&&login();$("refresh").onclick=load;$("logout").onclick=async()=>{await req("/auth/logout",{method:"POST"});location.reload()};$("start").onclick=start;
+(async()=>{try{const d=await req("/auth/session");if(d.authenticated){$("login").style.display="none";$("app").style.display="block";load()}}catch{}})();setInterval(()=>{if($("app").style.display!=="none")load()},5000);
+</script>
+</body>
+</html>
